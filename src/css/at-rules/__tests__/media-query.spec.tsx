@@ -66,4 +66,30 @@ describe('[mediaQuery]: basic behavior', () => {
 
     expect(media).toBe('@media screen and (width: 700px), screen and (height: 500px)');
   });
+
+  it('should include prefers-color-scheme condition', () => {
+    expect(mediaQuery([{ prefersColorScheme: 'dark' }])).toBe(
+      '@media screen and (prefers-color-scheme: dark)',
+    );
+  });
+
+  it('should include prefers-reduced-motion condition', () => {
+    expect(mediaQuery([{ prefersReducedMotion: 'reduce' }])).toBe(
+      '@media screen and (prefers-reduced-motion: reduce)',
+    );
+  });
+
+  it('should include hover and pointer conditions', () => {
+    expect(mediaQuery([{ hover: 'hover', pointer: 'fine' }])).toBe(
+      '@media screen and (hover: hover) and (pointer: fine)',
+    );
+  });
+
+  it('should put preference conditions after dimension conditions', () => {
+    expect(
+      mediaQuery([{ minWidth: '768px', prefersColorScheme: 'light', pointer: 'coarse' }]),
+    ).toBe(
+      '@media screen and (min-width: 768px) and (prefers-color-scheme: light) and (pointer: coarse)',
+    );
+  });
 });

@@ -1,17 +1,9 @@
-import { createAtRuleTransformer } from './create-at-rule-transformer';
+import { createAtRuleTransformer, createDeclarationNode } from './utils';
 
 export const transformAbsoluteFillAtRule = createAtRuleTransformer('honey-absolute-fill', node => {
   return [
-    {
-      type: 'declaration',
-      prop: 'position',
-      value: 'absolute',
-    },
-    {
-      type: 'declaration',
-      prop: 'inset',
-      value: '0',
-    },
+    createDeclarationNode('position', 'absolute'),
+    createDeclarationNode('inset', '0'),
     ...(node.body ?? []),
   ];
 });

@@ -293,4 +293,115 @@ describe('@honey-media CSS at-rule', () => {
     expect(cssText).toMatch(/\.hscn-[a-z0-9]+\s*\+\s*\.hscn-[a-z0-9]+/);
     expect(cssText).toContain('margin-top:12px');
   });
+
+  it('should support the dark color scheme keyword', () => {
+    const Box = styled('div')`
+      @honey-media (dark) {
+        color: white;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toMatch(
+      /^@media screen and \(prefers-color-scheme: dark\)\{\.hscn-[a-z0-9]+\{color:white;\}\}$/,
+    );
+  });
+
+  it('should support the light color scheme keyword', () => {
+    const Box = styled('div')`
+      @honey-media (light) {
+        color: black;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toContain('@media screen and (prefers-color-scheme: light)');
+  });
+
+  it('should support the reduced-motion keyword', () => {
+    const Box = styled('div')`
+      @honey-media (reduced-motion) {
+        transition: none;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    const cssText = getRenderedCssText();
+
+    expect(cssText).toContain('@media screen and (prefers-reduced-motion: reduce)');
+    expect(cssText).toContain('transition:none');
+  });
+
+  it('should require a fine pointer for the hover keyword', () => {
+    const Box = styled('div')`
+      @honey-media (hover) {
+        &:hover {
+          color: red;
+        }
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toMatch(
+      /^@media screen and \(hover: hover\) and \(pointer: fine\)\{\.hscn-[a-z0-9]+:hover\{color:red;\}\}$/,
+    );
+  });
+
+  it('should combine a keyword with a breakpoint into one query', () => {
+    const Box = styled('div')`
+      @honey-media (sm:up dark) {
+        color: white;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toContain(
+      '@media screen and (min-width: 768px) and (prefers-color-scheme: dark)',
+    );
+  });
+
+  it('should add keywords to every breakpoint query in the list', () => {
+    const Box = styled('div')`
+      @honey-media (sm:up md:down reduced-motion) {
+        animation: none;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toContain(
+      '@media screen and (min-width: 768px) and (prefers-reduced-motion: reduce), screen and (max-width: 992px) and (prefers-reduced-motion: reduce)',
+    );
+  });
+
+  it('should combine a keyword with a media type', () => {
+    const Box = styled('div')`
+      @honey-media (print light) {
+        color: black;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toContain('@media print and (prefers-color-scheme: light)');
+  });
+
+  it('should combine several keywords into one query', () => {
+    const Box = styled('div')`
+      @honey-media (dark reduced-motion) {
+        transition: none;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toContain(
+      '@media screen and (prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)',
+    );
+  });
 });

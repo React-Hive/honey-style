@@ -11,6 +11,8 @@ import { transformEllipsisAtRule } from './transform-ellipsis-at-rule';
 import { transformInlineAtRule } from './transform-inline-at-rule';
 import { createMediaAtRuleTransformer } from './create-media-at-rule-transformer';
 import { transformIfAtRule } from './transform-if-at-rule';
+import { transformGridAtRule } from './transform-grid-at-rule';
+import { transformVisuallyHiddenAtRule } from './transform-visually-hidden-at-rule';
 
 interface ProcessCssOptions {
   theme?: HoneyTheme;
@@ -26,9 +28,11 @@ export const processCss = (rawCss: string, { theme, selector }: ProcessCssOption
     transformIfAtRule,
     transformStackAtRule,
     transformInlineAtRule,
+    transformGridAtRule,
     transformCenterAtRule,
     transformAbsoluteFillAtRule,
     transformEllipsisAtRule,
+    transformVisuallyHiddenAtRule,
     createMediaAtRuleTransformer({ theme }),
     createSpacingTransformer({ theme }),
   ];

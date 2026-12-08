@@ -7,9 +7,8 @@ import type {
   MediaQueryRuleType,
 } from './at-rules';
 import { mediaQuery } from './at-rules';
-import { __DEV__ } from '../constants';
-import { createAtRuleTransformer } from './create-at-rule-transformer';
-import { unwrapParams } from './unwrap-params';
+import { devWarn } from '../dev-warn';
+import { createAtRuleTransformer, unwrapParams } from './utils';
 
 type BreakpointDirection = 'up' | 'down';
 
@@ -24,6 +23,28 @@ const isMediaTypeToken = (token: string): token is MediaQueryRuleType =>
   token === 'all' || token === 'print' || token === 'screen' || token === 'speech';
 
 const isBreakpointToken = (token: string): boolean => /^[a-z]+\b(:up|:down)?$/i.test(token);
+
+type MediaFeatures = Pick<
+  HoneyMediaQueryRule,
+  'prefersColorScheme' | 'prefersReducedMotion' | 'hover' | 'pointer'
+>;
+
+/**
+ * User-preference and input-capability keywords, and the media features each expands to.
+ *
+ * They are checked before breakpoint tokens, whose pattern a bare word such as `dark` also
+ * matches. `hover` adds `(pointer: fine)` because touch devices that emulate hover on tap
+ * report `(hover: hover)` too, and hover styles there stick after the tap.
+ */
+const MEDIA_FEATURE_TOKENS: Record<string, MediaFeatures> = {
+  dark: { prefersColorScheme: 'dark' },
+  light: { prefersColorScheme: 'light' },
+  'reduced-motion': { prefersReducedMotion: 'reduce' },
+  hover: { hover: 'hover', pointer: 'fine' },
+};
+
+const getMediaFeatures = (token: string): MediaFeatures | undefined =>
+  Object.hasOwn(MEDIA_FEATURE_TOKENS, token) ? MEDIA_FEATURE_TOKENS[token] : undefined;
 
 const parseBreakpointRule = (raw: string) => {
   const [key, direction] = raw.split(':');
@@ -48,6 +69,7 @@ export const createMediaAtRuleTransformer = ({ theme }: CreateMediaAtRuleTransfo
 
     let orientation: Nullable<MediaQueryRuleOrientation> = null;
     let mediaType: Nullable<MediaQueryRuleType> = null;
+    let features: MediaFeatures = {};
 
     const rules: HoneyMediaQueryRule[] = [];
 
@@ -62,10 +84,14 @@ export const createMediaAtRuleTransformer = ({ theme }: CreateMediaAtRuleTransfo
         continue;
       }
 
+      const tokenFeatures = getMediaFeatures(token);
+      if (tokenFeatures) {
+        features = { ...features, ...tokenFeatures };
+        continue;
+      }
+
       if (!isBreakpointToken(token)) {
-        if (__DEV__) {
-          console.warn(`[@react-hive/honey-style]: Unknown @honey-media token: "${token}".`);
-        }
+        devWarn(`Unknown @honey-media token: "${token}".`);
         continue;
       }
 
@@ -77,12 +103,7 @@ export const createMediaAtRuleTransformer = ({ theme }: CreateMediaAtRuleTransfo
           : null;
 
       if (!breakpointPx) {
-        if (__DEV__) {
-          console.warn(
-            `[@react-hive/honey-style]: Unknown breakpoint "${breakpointRule.key}" in @honey-media.`,
-          );
-        }
-
+        devWarn(`Unknown breakpoint "${breakpointRule.key}" in @honey-media.`);
         continue;
       }
 
@@ -110,6 +131,7 @@ export const createMediaAtRuleTransformer = ({ theme }: CreateMediaAtRuleTransfo
         ...rule,
         orientation,
         mediaType,
+        ...features,
       }));
     } else {
       if (mediaType) {
@@ -122,6 +144,14 @@ export const createMediaAtRuleTransformer = ({ theme }: CreateMediaAtRuleTransfo
         finalRules.push({
           orientation,
         });
+      }
+
+      // Features narrow every query in the list, as orientation and media type narrow each
+      // breakpoint query above
+      if (Object.keys(features).length) {
+        finalRules = finalRules.length
+          ? finalRules.map(rule => ({ ...rule, ...features }))
+          : [{ ...features }];
       }
     }
 

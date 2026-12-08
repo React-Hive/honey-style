@@ -4,8 +4,7 @@ import type {
   HoneyCssAstNode,
 } from '@react-hive/honey-css';
 
-import { createAtRuleTransformer } from './create-at-rule-transformer';
-import { unwrapParams } from './unwrap-params';
+import { createAtRuleTransformer, createDeclarationNode, unwrapParams } from './utils';
 
 /**
  * Transforms:
@@ -27,87 +26,39 @@ export const transformCenterAtRule = createAtRuleTransformer(
       case 'horizontal':
       case 'x':
         nodes.push(
-          {
-            type: 'declaration',
-            prop: 'display',
-            value: 'flex',
-          },
-          {
-            type: 'declaration',
-            prop: 'justify-content',
-            value: 'center',
-          },
+          createDeclarationNode('display', 'flex'),
+          createDeclarationNode('justify-content', 'center'),
         );
         break;
 
       case 'vertical':
       case 'y':
         nodes.push(
-          {
-            type: 'declaration',
-            prop: 'display',
-            value: 'flex',
-          },
-          {
-            type: 'declaration',
-            prop: 'align-items',
-            value: 'center',
-          },
+          createDeclarationNode('display', 'flex'),
+          createDeclarationNode('align-items', 'center'),
         );
         break;
 
       case 'block':
         nodes.push(
-          {
-            type: 'declaration',
-            prop: 'display',
-            value: 'block',
-          },
-          {
-            type: 'declaration',
-            prop: 'text-align',
-            value: 'center',
-          },
+          createDeclarationNode('display', 'block'),
+          createDeclarationNode('text-align', 'center'),
         );
         break;
 
       case 'inline':
         nodes.push(
-          {
-            type: 'declaration',
-            prop: 'display',
-            value: 'inline-flex',
-          },
-          {
-            type: 'declaration',
-            prop: 'align-items',
-            value: 'center',
-          },
-          {
-            type: 'declaration',
-            prop: 'justify-content',
-            value: 'center',
-          },
+          createDeclarationNode('display', 'inline-flex'),
+          createDeclarationNode('align-items', 'center'),
+          createDeclarationNode('justify-content', 'center'),
         );
         break;
 
       default:
         nodes.push(
-          {
-            type: 'declaration',
-            prop: 'display',
-            value: 'flex',
-          },
-          {
-            type: 'declaration',
-            prop: 'align-items',
-            value: 'center',
-          },
-          {
-            type: 'declaration',
-            prop: 'justify-content',
-            value: 'center',
-          },
+          createDeclarationNode('display', 'flex'),
+          createDeclarationNode('align-items', 'center'),
+          createDeclarationNode('justify-content', 'center'),
         );
         break;
     }

@@ -56,6 +56,33 @@ export type MediaQueryRuleOrientation = 'landscape' | 'portrait';
 type MediaQueryRuleUpdate = 'none' | 'slow' | 'fast';
 
 /**
+ * Values of the `prefers-color-scheme` media feature: the color scheme the user asked for.
+ */
+export type MediaQueryRulePrefersColorScheme = 'light' | 'dark';
+
+/**
+ * Values of the `prefers-reduced-motion` media feature.
+ *
+ * - `'reduce'` – The user asked the system to minimize non-essential motion.
+ * - `'no-preference'` – No such request.
+ */
+export type MediaQueryRulePrefersReducedMotion = 'reduce' | 'no-preference';
+
+/**
+ * Values of the `hover` media feature: whether the primary input can hover over elements.
+ */
+export type MediaQueryRuleHover = 'hover' | 'none';
+
+/**
+ * Values of the `pointer` media feature: how accurate the primary pointing device is.
+ *
+ * - `'fine'` – A mouse or trackpad.
+ * - `'coarse'` – A finger on a touchscreen.
+ * - `'none'` – No pointing device.
+ */
+export type MediaQueryRulePointer = 'fine' | 'coarse' | 'none';
+
+/**
  * Options for CSS @media at-rule.
  */
 export interface HoneyMediaQueryRule
@@ -67,6 +94,22 @@ export interface HoneyMediaQueryRule
   mediaType?: Nullable<MediaQueryRuleType>;
   orientation?: Nullable<MediaQueryRuleOrientation>;
   update?: MediaQueryRuleUpdate;
+  /**
+   * Emits `(prefers-color-scheme: …)`.
+   */
+  prefersColorScheme?: MediaQueryRulePrefersColorScheme;
+  /**
+   * Emits `(prefers-reduced-motion: …)`.
+   */
+  prefersReducedMotion?: MediaQueryRulePrefersReducedMotion;
+  /**
+   * Emits `(hover: …)`.
+   */
+  hover?: MediaQueryRuleHover;
+  /**
+   * Emits `(pointer: …)`.
+   */
+  pointer?: MediaQueryRulePointer;
 }
 
 type HoneyMediaQueryRuleConfig = [string, string | number];
@@ -87,6 +130,9 @@ type HoneyMediaQueryRuleConfig = [string, string | number];
  *   { mediaType: 'print' }
  * ]);
  * // Returns: "@media screen and (min-width: 768px) and (orientation: landscape), print"
+ *
+ * mediaQuery([{ prefersColorScheme: 'dark' }]);
+ * // Returns: "@media screen and (prefers-color-scheme: dark)"
  * ```
  */
 export const mediaQuery = (rules: HoneyMediaQueryRule[]): string => {
@@ -103,6 +149,10 @@ export const mediaQuery = (rules: HoneyMediaQueryRule[]): string => {
       rule.maxResolution && ['max-resolution', rule.maxResolution],
       rule.resolution && ['resolution', rule.resolution],
       rule.update && ['update', rule.update],
+      rule.prefersColorScheme && ['prefers-color-scheme', rule.prefersColorScheme],
+      rule.prefersReducedMotion && ['prefers-reduced-motion', rule.prefersReducedMotion],
+      rule.hover && ['hover', rule.hover],
+      rule.pointer && ['pointer', rule.pointer],
     ];
 
     const conditions = compact(rulesConfig)

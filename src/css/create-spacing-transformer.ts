@@ -3,7 +3,7 @@ import { toKebabCase } from '@react-hive/honey-utils';
 
 import type { HoneyTheme } from '../types';
 import { CSS_SPACING_PROPERTIES } from './constants';
-import { resolveSpacingValue } from './resolve-spacing-value';
+import { resolveSpacingValue } from './utils';
 
 const KEBAB_CASE_SPACING_PROPERTIES = CSS_SPACING_PROPERTIES.map(toKebabCase);
 
