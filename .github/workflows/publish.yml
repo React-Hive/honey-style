@@ -7,6 +7,11 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      # Listing any permission sets the rest to none, so checkout's read access is explicit
+      contents: read
+      # Lets pnpm request a GitHub OIDC token for npm trusted publishing
+      id-token: write
     steps:
       - uses: actions/checkout@v5.0.1
 
