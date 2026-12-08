@@ -115,4 +115,18 @@ describe('@honey-center CSS at-rule', () => {
       justifyContent: 'center',
     });
   });
+
+  it('should center both axes when the parameter is unknown', () => {
+    const Box = styled('div')`
+      @honey-center (horizantal);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="typo" />);
+
+    expect(getByTestId('typo')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+  });
 });

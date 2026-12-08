@@ -4,6 +4,7 @@ import type { HoneyTheme } from '../types';
 import { createCssRule } from './css';
 import { compileCss } from './compile-css';
 import { transformAbsoluteFillAtRule } from './transform-absolute-fill-at-rule';
+import { transformSizeAtRule } from './transform-size-at-rule';
 import { transformCenterAtRule } from './transform-center-at-rule';
 import { transformStackAtRule } from './transform-stack-at-rule';
 import { createSpacingTransformer } from './create-spacing-transformer';
@@ -31,6 +32,7 @@ export const processCss = (rawCss: string, { theme, selector }: ProcessCssOption
     transformGridAtRule,
     transformCenterAtRule,
     transformAbsoluteFillAtRule,
+    transformSizeAtRule,
     transformEllipsisAtRule,
     transformVisuallyHiddenAtRule,
     createMediaAtRuleTransformer({ theme }),

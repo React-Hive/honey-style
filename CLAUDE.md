@@ -41,9 +41,9 @@ All CSS parsing/AST/stringify primitives live in the **`@react-hive/honey-css`**
 
 ### Transformer chain
 
-The order in the `transformers` array in `process-css.ts` is significant: `if → stack → inline → grid → center → absolute-fill → ellipsis → visually-hidden → media → spacing`. Spacing runs last so it also normalizes declarations emitted by the earlier at-rule transformers — that is how the unitless gap in `@honey-stack (2)` or `@honey-grid (3, 2)` becomes `16px`. A transformer that emits `@honey-media` must run before the media transformer.
+The order in the `transformers` array in `process-css.ts` is significant: `if → stack → inline → grid → center → absolute-fill → size → ellipsis → visually-hidden → media → spacing`. Spacing runs last so it also normalizes declarations emitted by the earlier at-rule transformers — that is how the unitless gap in `@honey-stack (2)` or `@honey-grid (3, 2)` becomes `16px`. A transformer that emits `@honey-media` must run before the media transformer.
 
-`@honey-media` takes space-separated tokens: breakpoints (`sm:up`, `md:down`), media types (`print`, `screen`, …), orientation (`landscape`, `portrait`), and preference keywords (`dark`, `light`, `reduced-motion`, `hover` → `(hover: hover) and (pointer: fine)`). Keywords are checked before breakpoints, whose pattern a bare word also matches, and are ANDed onto every query in the list.
+`@honey-media` takes space-separated tokens: breakpoints (`sm:up`, `md:down`), media types (`print`, `screen`, …), orientation (`landscape`, `portrait`), and preference keywords (`dark`, `light`, `reduced-motion`, `hover` → `(hover: hover) and (pointer: fine)`, `touch` → `(pointer: coarse)`). Keywords are checked before breakpoints, whose pattern a bare word also matches, and are ANDed onto every query in the list.
 
 **To add a new `@honey-*` at-rule:**
 - Create `src/css/transform-<name>-at-rule.ts` using `createAtRuleTransformer(name, handler)`, imported with the other helpers from `./utils`. The handler returns replacement AST nodes; `node.body` has already been recursively transformed for you. Return `[]` to drop the block.
@@ -53,7 +53,7 @@ The order in the `transformers` array in `process-css.ts` is significant: `if �
 - If the rule needs the theme, export a `create<Name>Transformer({ theme })` factory instead (see `create-media-at-rule-transformer.ts`, `create-spacing-transformer.ts`).
 - Register it in the `transformers` array in `process-css.ts`.
 - Add a spec in `src/css/__tests__/`.
-- Helpers shared by transformers live in `src/css/utils/` (barrel: `src/css/utils/index.ts`, specs in `src/css/utils/__tests__/`): `createAtRuleTransformer`, `createDeclarationNode`, `unwrapParams`, `isPositiveIntegerParam`, `splitTopLevelCommas`, `resolveSpacingValue`. They are internal - `src/css/index.ts` does not re-export them. A helper with a single caller stays private in that transformer's file until a second caller needs it.
+- Helpers shared by transformers live in `src/css/utils/` (barrel: `src/css/utils/index.ts`, specs in `src/css/utils/__tests__/`): `createAtRuleTransformer`, `createDeclarationNode`, `unwrapParams`, `isPositiveIntegerParam`, `splitTopLevelCommas`, `resolveSpacingValue`, and `parseFlexLayoutParams`, which splits the parameter of `@honey-inline` / `@honey-stack` into its gap and its keywords (`(1, between, wrap)`, any order; each at-rule passes its own keyword map, and `start`/`center`/`end` mean the horizontal position in both - `justify-content` in a row, `align-items` in a column). They are internal - `src/css/index.ts` does not re-export them. A helper with a single caller stays private in that transformer's file until a second caller needs it.
 
 `compileCss` only scopes at-rules listed in `SCOPED_AT_RULES` (`media`, `supports`, `container`, `layer`); other at-rules pass through untouched.
 
@@ -80,7 +80,7 @@ When the finally rendered element is a native tag, props are filtered through `f
 
 `HoneyStyleProvider` → `HoneyStyleContext` → `useHoneyStyle()` (asserts the provider is present). The theme shape is designed for **module augmentation**: consumers `declare module '@react-hive/honey-style'` to extend `HoneyColors`, `HoneyFonts`, `HoneyDimensions`, and `HoneyTheme` (see the JSDoc examples in `src/types/theme.ts`). Resolver helpers (`resolveSpacing`, `resolveColor`, `resolveFont`, `resolveDimension` in `src/utils.ts`) are curried as `(args) => ({ theme }) => value` so they can be dropped straight into a template literal, and are also exposed pre-bound on the context value.
 
-Spacing tokens: unitless numbers in spacing properties are multiplied by `theme.spacings.base` (`padding: 2` → `16px`). Values carrying a unit, or containing parentheses (`calc()`, `var()`), pass through untouched — see `src/css/utils/resolve-spacing-value.ts`.
+Spacing tokens: unitless numbers in spacing properties are multiplied by `theme.spacings.base` (`padding: 2` → `16px`). Values carrying a unit, or containing parentheses (`calc()`, `var()`), pass through untouched — see `src/css/utils/resolve-spacing-value.ts`. An interpolated array is a list of tokens resolved one by one, so `gap: ${[2, 1]}` - or the gap of `@honey-stack (${[2, 1]})`, `@honey-inline` and `@honey-grid` - is `16px 8px`, row then column.
 
 ### `__DEV__`
 

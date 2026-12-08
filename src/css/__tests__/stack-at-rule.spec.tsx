@@ -36,6 +36,20 @@ describe('@honey-stack CSS at-rule', () => {
     });
   });
 
+  it('should resolve an interpolated array gap into row and column gaps', () => {
+    const Box = styled('div')`
+      @honey-stack (${[2, 1]});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '16px 8px',
+    });
+  });
+
   it('should apply flex column layout with explicit gap unit when using @honey-stack(12px)', () => {
     const Box = styled('div')`
       @honey-stack (12px);
@@ -116,5 +130,72 @@ describe('@honey-stack CSS at-rule', () => {
       gap: '4px',
       padding: '8px',
     });
+  });
+
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+  ])('should set align-items for the "%s" keyword', (keyword, alignItems) => {
+    const Box = styled('div')`
+      @honey-stack (${keyword});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems,
+    });
+  });
+
+  it.each([
+    ['between', 'space-between'],
+    ['around', 'space-around'],
+    ['evenly', 'space-evenly'],
+  ])('should set justify-content for the "%s" keyword', (keyword, justifyContent) => {
+    const Box = styled('div')`
+      @honey-stack (${keyword});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent,
+    });
+  });
+
+  it('should combine a gap with several keywords in any order', () => {
+    const Box = styled('div')`
+      @honey-stack (center, 2, wrap);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      gap: '16px',
+    });
+  });
+
+  it('should ignore "baseline", which only @honey-inline takes', () => {
+    const Box = styled('div')`
+      @honey-stack (1, baseline);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      gap: '8px',
+    });
+    expect(getByTestId('stack')).not.toHaveStyle({ alignItems: 'baseline' });
   });
 });

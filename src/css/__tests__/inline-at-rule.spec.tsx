@@ -51,6 +51,20 @@ describe('@honey-inline CSS at-rule', () => {
     });
   });
 
+  it('should resolve an interpolated array gap into row and column gaps', () => {
+    const Box = styled('div')`
+      @honey-inline (${[1.25, 1]});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'center',
+      gap: '10px 8px',
+    });
+  });
+
   it('should preserve explicit unit gap param without modification', () => {
     const Box = styled('div')`
       @honey-inline (12px);
@@ -102,5 +116,73 @@ describe('@honey-inline CSS at-rule', () => {
       gap: '16px',
       padding: '8px',
     });
+  });
+
+  it.each([
+    ['start', 'flex-start'],
+    ['center', 'center'],
+    ['end', 'flex-end'],
+    ['between', 'space-between'],
+    ['around', 'space-around'],
+    ['evenly', 'space-evenly'],
+  ])('should set justify-content for the "%s" keyword', (keyword, justifyContent) => {
+    const Box = styled('div')`
+      @honey-inline (${keyword});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent,
+    });
+  });
+
+  it('should align the children on their baseline for the "baseline" keyword', () => {
+    const Box = styled('div')`
+      @honey-inline (baseline);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'baseline',
+    });
+  });
+
+  it('should combine a gap with several keywords in any order', () => {
+    const Box = styled('div')`
+      @honey-inline (between, 1, wrap) {
+        padding: ${1};
+      }
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+      gap: '8px',
+      padding: '8px',
+    });
+  });
+
+  it('should ignore an unknown keyword rather than emit it as the gap', () => {
+    const Box = styled('div')`
+      @honey-inline (2, betwen);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'center',
+      gap: '16px',
+    });
+    expect(getByTestId('inline')).not.toHaveStyle({ justifyContent: 'space-between' });
   });
 });

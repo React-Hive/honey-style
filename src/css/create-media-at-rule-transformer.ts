@@ -34,13 +34,16 @@ type MediaFeatures = Pick<
  *
  * They are checked before breakpoint tokens, whose pattern a bare word such as `dark` also
  * matches. `hover` adds `(pointer: fine)` because touch devices that emulate hover on tap
- * report `(hover: hover)` too, and hover styles there stick after the tap.
+ * report `(hover: hover)` too, and hover styles there stick after the tap. `touch` is its
+ * counterpart, `(pointer: coarse)`: a finger as the primary pointer, which wants larger hit
+ * areas.
  */
 const MEDIA_FEATURE_TOKENS: Record<string, MediaFeatures> = {
   dark: { prefersColorScheme: 'dark' },
   light: { prefersColorScheme: 'light' },
   'reduced-motion': { prefersReducedMotion: 'reduce' },
   hover: { hover: 'hover', pointer: 'fine' },
+  touch: { pointer: 'coarse' },
 };
 
 const getMediaFeatures = (token: string): MediaFeatures | undefined =>

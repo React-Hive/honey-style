@@ -4,16 +4,31 @@ import type {
   HoneyCssAstNode,
 } from '@react-hive/honey-css';
 
+import { devWarn } from '../dev-warn';
 import { createAtRuleTransformer, createDeclarationNode, unwrapParams } from './utils';
 
 /**
- * Transforms:
+ * Transforms `@honey-center` into centring styles.
  *
- * @honey-center();
- * @honey-center(horizontal);
- * @honey-center(vertical);
- * @honey-center(block);
- * @honey-center(inline);
+ * Without a parameter both axes are centred on a flex container:
+ *
+ * ```css
+ * @honey-center;
+ * // → display: flex; align-items: center; justify-content: center;
+ * ```
+ *
+ * A parameter centres one axis, or switches the display:
+ *
+ * ```css
+ * @honey-center (horizontal);  // or (x) → display: flex; justify-content: center;
+ * @honey-center (vertical);    // or (y) → display: flex; align-items: center;
+ * @honey-center (inline);      // → display: inline-flex; align-items: center; justify-content: center;
+ * @honey-center (block);       // → display: block; text-align: center;
+ * ```
+ *
+ * Any other parameter - a typo such as `(horizantal)` - centres both axes, as no parameter
+ * does, with a warning in development. The block form keeps nested nodes after the generated
+ * declarations.
  */
 export const transformCenterAtRule = createAtRuleTransformer(
   'honey-center',
@@ -55,6 +70,12 @@ export const transformCenterAtRule = createAtRuleTransformer(
         break;
 
       default:
+        if (params) {
+          devWarn(
+            `@honey-center expects "horizontal", "x", "vertical", "y", "inline" or "block", got "${params}". Centring both axes.`,
+          );
+        }
+
         nodes.push(
           createDeclarationNode('display', 'flex'),
           createDeclarationNode('align-items', 'center'),

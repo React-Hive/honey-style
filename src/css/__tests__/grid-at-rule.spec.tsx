@@ -49,6 +49,19 @@ describe('@honey-grid CSS at-rule', () => {
     });
   });
 
+  it('should resolve an interpolated array gap into row and column gaps', () => {
+    const Grid = styled('div')`
+      @honey-grid (3, ${[2, 1]});
+    `;
+
+    const { getByTestId } = customRender(<Grid data-testid="grid" />);
+
+    expect(getByTestId('grid')).toHaveStyle({
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      gap: '16px 8px',
+    });
+  });
+
   it('should keep a gap that carries a unit', () => {
     const Grid = styled('div')`
       @honey-grid (2, 12px);

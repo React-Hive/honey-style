@@ -351,6 +351,20 @@ describe('@honey-media CSS at-rule', () => {
     );
   });
 
+  it('should ask for a coarse pointer for the touch keyword', () => {
+    const Box = styled('div')`
+      @honey-media (touch) {
+        min-height: 44px;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toMatch(
+      /^@media screen and \(pointer: coarse\)\{\.hscn-[a-z0-9]+\{min-height:44px;\}\}$/,
+    );
+  });
+
   it('should combine a keyword with a breakpoint into one query', () => {
     const Box = styled('div')`
       @honey-media (sm:up dark) {
