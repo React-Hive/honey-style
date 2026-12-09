@@ -152,6 +152,52 @@ describe('@honey-inline CSS at-rule', () => {
     });
   });
 
+  it.each([
+    ['top', 'flex-start'],
+    ['middle', 'center'],
+    ['bottom', 'flex-end'],
+    ['stretch', 'stretch'],
+  ])('should set align-items for the "%s" keyword', (keyword, alignItems) => {
+    const Box = styled('div')`
+      @honey-inline (${keyword});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems,
+    });
+  });
+
+  it('should place the children on both axes with a horizontal and a vertical keyword', () => {
+    const Box = styled('div')`
+      @honey-inline (top, between, 2);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'flex-start',
+      justifyContent: 'space-between',
+      gap: '16px',
+    });
+  });
+
+  it('should let the later of two align-items keywords win', () => {
+    const Box = styled('div')`
+      @honey-inline (baseline, bottom);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="inline" />);
+
+    expect(getByTestId('inline')).toHaveStyle({
+      display: 'flex',
+      alignItems: 'flex-end',
+    });
+  });
+
   it('should combine a gap with several keywords in any order', () => {
     const Box = styled('div')`
       @honey-inline (between, 1, wrap) {

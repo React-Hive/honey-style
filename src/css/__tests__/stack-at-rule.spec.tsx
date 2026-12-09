@@ -168,6 +168,67 @@ describe('@honey-stack CSS at-rule', () => {
     });
   });
 
+  it.each([
+    ['top', 'flex-start'],
+    ['middle', 'center'],
+    ['bottom', 'flex-end'],
+  ])('should set justify-content for the "%s" keyword', (keyword, justifyContent) => {
+    const Box = styled('div')`
+      @honey-stack (${keyword});
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent,
+    });
+  });
+
+  it('should set align-items to stretch for the "stretch" keyword', () => {
+    const Box = styled('div')`
+      @honey-stack (stretch);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    });
+  });
+
+  it('should centre the children on both axes with "center" and "middle"', () => {
+    const Box = styled('div')`
+      @honey-stack (center, middle);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+  });
+
+  it('should let the later of "between" and "bottom" win', () => {
+    const Box = styled('div')`
+      @honey-stack (between, bottom);
+    `;
+
+    const { getByTestId } = customRender(<Box data-testid="stack" />);
+
+    expect(getByTestId('stack')).toHaveStyle({
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'flex-end',
+    });
+  });
+
   it('should combine a gap with several keywords in any order', () => {
     const Box = styled('div')`
       @honey-stack (center, 2, wrap);

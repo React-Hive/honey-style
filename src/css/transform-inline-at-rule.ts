@@ -11,8 +11,9 @@ import {
 
 /**
  * Keywords of `@honey-inline`. `start`, `center` and `end` place the children horizontally -
- * along the row, so on `justify-content` - as they do in `@honey-stack`, where the row is the
- * cross axis.
+ * along the row, so on `justify-content` - and `top`, `middle` and `bottom` place them
+ * vertically - across the row, so on `align-items` - as they do in `@honey-stack`, where the axes
+ * are swapped.
  */
 const INLINE_KEYWORDS: FlexLayoutKeywords = {
   start: ['justify-content', 'flex-start'],
@@ -21,6 +22,10 @@ const INLINE_KEYWORDS: FlexLayoutKeywords = {
   between: ['justify-content', 'space-between'],
   around: ['justify-content', 'space-around'],
   evenly: ['justify-content', 'space-evenly'],
+  top: ['align-items', 'flex-start'],
+  middle: ['align-items', 'center'],
+  bottom: ['align-items', 'flex-end'],
+  stretch: ['align-items', 'stretch'],
   baseline: ['align-items', 'baseline'],
   wrap: ['flex-wrap', 'wrap'],
 };
@@ -42,7 +47,9 @@ const INLINE_KEYWORDS: FlexLayoutKeywords = {
  * | --- | --- |
  * | `start`, `center`, `end` | `justify-content: flex-start` / `center` / `flex-end` |
  * | `between`, `around`, `evenly` | `justify-content: space-between` / `space-around` / `space-evenly` |
- * | `baseline` | `align-items: baseline`, in place of `center` - for text of different sizes |
+ * | `top`, `middle`, `bottom` | `align-items: flex-start` / `center` / `flex-end` |
+ * | `stretch` | `align-items: stretch` - the children fill the row's height |
+ * | `baseline` | `align-items: baseline` - for text of different sizes |
  * | `wrap` | `flex-wrap: wrap` |
  *
  * ```css
@@ -51,7 +58,13 @@ const INLINE_KEYWORDS: FlexLayoutKeywords = {
  *
  * @honey-inline (between);
  * // → display: flex; align-items: center; justify-content: space-between;
+ *
+ * @honey-inline (1, top);
+ * // → display: flex; align-items: flex-start; gap: 1;
  * ```
+ *
+ * `top`, `middle`, `bottom`, `stretch` and `baseline` all set `align-items`, in place of the
+ * default `center`, so only one of them takes effect.
  *
  * An unknown keyword is ignored, with a warning in development (see
  * {@link parseFlexLayoutParams}). The block form keeps nested nodes after the generated

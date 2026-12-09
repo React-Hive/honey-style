@@ -50,8 +50,9 @@ const WORD_GAP_VALUES = new Set([
  *
  * A bare word that is neither a keyword nor a CSS-wide value (`normal`, `inherit`, …) cannot be
  * a gap, so it is taken for a misspelled keyword and ignored - `(betwen)` sets nothing rather
- * than `gap: betwen`. A second gap, a keyword setting a property already set and an empty part
- * are ignored the same way. Each of these warns in development.
+ * than `gap: betwen`. A second gap and an empty part are ignored the same way. A keyword setting
+ * a property already set replaces the earlier value - `(between, bottom)` in `@honey-stack` ends
+ * with `justify-content: flex-end`. Each of these warns in development.
  *
  * @param atRuleName - The at-rule's name without `@`, for the warnings.
  * @param param - The unwrapped parameter, see {@link unwrapParams}.

@@ -11,13 +11,18 @@ import {
 
 /**
  * Keywords of `@honey-stack`. `start`, `center` and `end` place the children horizontally -
- * across the column, so on `align-items` - as they do in `@honey-inline`, where the row is the
- * main axis.
+ * across the column, so on `align-items` - and `top`, `middle` and `bottom` place them
+ * vertically - along the column, so on `justify-content` - as they do in `@honey-inline`, where
+ * the axes are swapped.
  */
 const STACK_KEYWORDS: FlexLayoutKeywords = {
   start: ['align-items', 'flex-start'],
   center: ['align-items', 'center'],
   end: ['align-items', 'flex-end'],
+  stretch: ['align-items', 'stretch'],
+  top: ['justify-content', 'flex-start'],
+  middle: ['justify-content', 'center'],
+  bottom: ['justify-content', 'flex-end'],
   between: ['justify-content', 'space-between'],
   around: ['justify-content', 'space-around'],
   evenly: ['justify-content', 'space-evenly'],
@@ -40,6 +45,8 @@ const STACK_KEYWORDS: FlexLayoutKeywords = {
  * | Keyword | Declaration |
  * | --- | --- |
  * | `start`, `center`, `end` | `align-items: flex-start` / `center` / `flex-end` |
+ * | `stretch` | `align-items: stretch` - the default, spelled out to override an inherited value |
+ * | `top`, `middle`, `bottom` | `justify-content: flex-start` / `center` / `flex-end` |
  * | `between`, `around`, `evenly` | `justify-content: space-between` / `space-around` / `space-evenly` |
  * | `wrap` | `flex-wrap: wrap` |
  *
@@ -49,9 +56,13 @@ const STACK_KEYWORDS: FlexLayoutKeywords = {
  *
  * @honey-stack (between);
  * // → display: flex; flex-direction: column; justify-content: space-between;
+ *
+ * @honey-stack (center, middle);
+ * // → display: flex; flex-direction: column; align-items: center; justify-content: center;
  * ```
  *
- * Without `start`, `center` or `end` the children stretch across the column, as flex items do
+ * `top`, `middle` and `bottom` share `justify-content` with `between`, `around` and `evenly`,
+ * so only one of them takes effect. Without `start`, `center`, `end` or `stretch` the children stretch across the column, as flex items do
  * by default. An unknown keyword is ignored, with a warning in development (see
  * {@link parseFlexLayoutParams}). The block form keeps nested nodes after the generated
  * declarations.
