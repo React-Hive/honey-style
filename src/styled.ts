@@ -168,14 +168,19 @@ export const styled = <
       const rawCss = computeCss(context);
       const baseClassName = buildClassName(rawCss);
 
-      useInsertionEffect(() => {
-        const baseCss = processCss(rawCss, {
-          theme,
-          selector: `.${baseClassName}`,
-        });
-
-        return mountStyle(baseClassName, baseCss, __compositionDepth);
-      }, [baseClassName]);
+      useInsertionEffect(
+        () =>
+          mountStyle(
+            baseClassName,
+            () =>
+              processCss(rawCss, {
+                theme,
+                selector: `.${baseClassName}`,
+              }),
+            __compositionDepth,
+          ),
+        [baseClassName],
+      );
 
       const finalClassName = combineClassNames([
         componentId,

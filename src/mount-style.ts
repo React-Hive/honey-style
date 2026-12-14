@@ -124,7 +124,7 @@ const createCleanupFunction =
 
 export const mountStyle = (
   className: string,
-  css: string,
+  resolveCss: () => string,
   priority: number = 0,
 ): StyleCleanupFn => {
   const existing = styleRegistry.get(className);
@@ -142,7 +142,7 @@ export const mountStyle = (
   }
 
   styleRegistry.set(className, {
-    css,
+    css: resolveCss(),
     priority,
     usages: 1,
   });

@@ -62,6 +62,7 @@ The order in the `transformers` array in `process-css.ts` is significant: `if â†
 - The class name is a **hash of the raw CSS** (`hscn-<hash>`), so identical CSS from different components collapses to one registry entry, refcounted via `usages`.
 - The registry lives on `window[Symbol.for('honey-style-registry')]` so duplicate module instances share it.
 - One `<style data-honey-style>` tag **per priority number**, inserted into `<head>` in ascending priority order.
+- `mountStyle(className, resolveCss, priority)` takes a resolver and calls it only when the class name is not registered yet, so `processCss` runs once per distinct class, not once per mounted instance (a 100-row list mounts ~15k instances sharing a few hundred classes). Later mounts only bump `usages`.
 - Mounting updates the tag synchronously; cleanup is batched through `queueMicrotask`. When `usages` hits zero the entry is dropped and the tag rebuilt (or removed if empty).
 
 ### Priority = composition depth
