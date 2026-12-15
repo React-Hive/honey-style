@@ -7,10 +7,12 @@ import type {
   HoneyStyledContext,
   HoneyStyledInterpolation,
   HoneyStyledPropsWithAs,
+  Nullable,
   Override,
 } from './types';
 import type { HoneyCssClassName } from './css';
 import { css, processCss } from './css';
+import { isStaticCssResolver } from './css/static-css';
 import {
   __DEV__,
   HONEY_STYLED_COMPONENT_ID_PROP,
@@ -138,6 +140,12 @@ export const styled = <
     const componentId = generateId('hsc');
     const computeCss = css(strings, ...interpolations);
 
+    // A template that reads neither props nor the theme gives the same CSS on every render,
+    // so hash it into its class name once instead of on every render of every instance
+    const isStaticCss = isStaticCssResolver(computeCss);
+
+    let staticClassName: Nullable<string> = null;
+
     const StyledComponentImpl = <AsElement extends ElementType = OverrideTarget>({
       as,
       className,
@@ -166,7 +174,10 @@ export const styled = <
       };
 
       const rawCss = computeCss(context);
-      const baseClassName = buildClassName(rawCss);
+
+      const baseClassName = isStaticCss
+        ? (staticClassName ??= buildClassName(rawCss))
+        : buildClassName(rawCss);
 
       useInsertionEffect(
         () =>

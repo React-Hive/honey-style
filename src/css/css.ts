@@ -11,7 +11,8 @@ import type { HoneyCssColorProperty, HoneyCssSpacingProperty } from '@react-hive
 import { HONEY_STYLED_COMPONENT_ID_PROP } from '../constants';
 import { isStyledComponent } from '../utils';
 import { CSS_COLOR_PROPERTIES, CSS_SPACING_PROPERTIES } from './constants';
-import type { HoneyStyledInterpolation, HoneyStyledContext } from '../types';
+import type { HoneyStyledInterpolation, HoneyStyledContext, Nullable } from '../types';
+import { isStaticCssInterpolation, markStaticCssResolver } from './static-css';
 
 /**
  * Checks whether a CSS property is spacing-related.
@@ -76,12 +77,27 @@ export const css = <Props extends object>(
   strings: TemplateStringsArray,
   ...interpolations: HoneyStyledInterpolation<Props>[]
 ) => {
-  return (context: HoneyStyledContext<Props>) =>
+  const resolveCss = (context: HoneyStyledContext<Props>) =>
     strings.reduce(
       (cssResult, str, index) =>
         cssResult + str + resolveCssInterpolation(interpolations[index], context),
       '',
     );
+
+  if (!interpolations.every(isStaticCssInterpolation)) {
+    return resolveCss;
+  }
+
+  // No interpolation reads the context, so the CSS is the same on every call: build it once,
+  // on first use
+  let staticCss: Nullable<string> = null;
+
+  const resolveStaticCss = (context: HoneyStyledContext<Props>) =>
+    (staticCss ??= resolveCss(context));
+
+  markStaticCssResolver(resolveStaticCss);
+
+  return resolveStaticCss;
 };
 
 export const createCssRule = (selector: string, css: string) => `${selector}{${css}}`;

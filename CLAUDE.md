@@ -33,7 +33,7 @@ Release: `prepublishOnly` runs clean → typecheck → test → build; pushing t
 
 Styles are compiled in two distinct stages, which is the single most important thing to understand:
 
-1. **Template → raw CSS string.** `css()` (`src/css/css.ts`) returns a closure `(context) => string`. It is created once at component-definition time. Interpolations resolve at render time against the context (`{ ...defaultProps, ...props, theme }`). A styled component interpolated into another's template resolves to its component-id selector (`.hsc-xxx`), which is how `${Box} { ... }` targeting works.
+1. **Template → raw CSS string.** `css()` (`src/css/css.ts`) returns a closure `(context) => string`. It is created once at component-definition time. Interpolations resolve at render time against the context (`{ ...defaultProps, ...props, theme }`). A styled component interpolated into another's template resolves to its component-id selector (`.hsc-xxx`), which is how `${Box} { ... }` targeting works. A template whose interpolations never read the context (primitives, objects, styled components, static `css` blocks, arrays of these) is static (`src/css/static-css.ts`): `css()` builds its string once and `styled()` hashes its class name once rather than on every render. A single function interpolation, including a nested dynamic `css` block, makes the whole template dynamic.
 
 2. **Raw CSS → final CSS.** `processCss()` (`src/css/process-css.ts`) wraps the raw CSS in the scope selector, parses it to an AST with `parseCss` from `@react-hive/honey-css`, runs an ordered transformer chain, then `compileCss()` (`src/css/compile-css.ts`) scopes selectors, flattens nesting, and stringifies.
 
