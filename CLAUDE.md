@@ -100,7 +100,7 @@ Spacing tokens: unitless numbers in spacing properties are multiplied by `theme.
 - Vitest globals are enabled — no need to import `describe`/`it`/`expect`.
 - Component tests render through a local `customRender` helper that wraps the element in `<HoneyStyleProvider theme={themeMock}>`, then assert with `toHaveStyle` / `toHaveAttribute` from `@testing-library/jest-dom`.
 - Pure AST tests (e.g. `compile-css.spec.ts`) build nodes with small local `decl`/`rule`/`at`/`sheet` factory helpers and assert on the exact stringified output.
-- `styled-components` is a peer dependency used only by the comparison benchmark in `src/__tests__/styled-components.performance.spec.tsx`.
+- `styled-components` is a dev dependency used only by the comparison benchmark in `src/__tests__/styled-components.performance.spec.tsx`. Keep it out of `peerDependencies`: a peer is required of every app that installs the library.
 
 ## Build output
 
