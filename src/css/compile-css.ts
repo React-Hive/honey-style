@@ -31,7 +31,13 @@ const scopeNodes = (nodes: HoneyCssAstNode[], scope: string): HoneyCssAstNode[] 
     return node;
   });
 
-export const compileCss = (ast: HoneyCssAstStylesheetNode, scope?: string): string => {
+/**
+ * Compiles an AST into its top-level rules, one string each: a rule, or an at-rule with
+ * everything nested in it. `CSSStyleSheet.insertRule` takes exactly one of these at a time.
+ *
+ * Joined, they are the string {@link compileCss} returns.
+ */
+export const compileCssRules = (ast: HoneyCssAstStylesheetNode, scope?: string): string[] => {
   const nextAst = flattenCssRules(
     scope
       ? {
@@ -41,5 +47,10 @@ export const compileCss = (ast: HoneyCssAstStylesheetNode, scope?: string): stri
       : ast,
   );
 
-  return stringifyCss(nextAst);
+  return nextAst.body
+    .map(node => stringifyCss({ ...nextAst, body: [node] }))
+    .filter(cssRule => cssRule !== '');
 };
+
+export const compileCss = (ast: HoneyCssAstStylesheetNode, scope?: string): string =>
+  compileCssRules(ast, scope).join('');

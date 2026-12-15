@@ -4,15 +4,15 @@ import { render } from '@testing-library/react';
 
 import { themeMock } from '../__mocks__';
 import { HoneyStyleProvider } from '../providers';
-import { processCss } from '../css';
+import { processCssRules } from '../css/process-css-rules';
 import { styled } from '../styled';
 
-vi.mock('../css', async importOriginal => {
-  const actual = await importOriginal<typeof import('../css')>();
+vi.mock('../css/process-css-rules', async importOriginal => {
+  const actual = await importOriginal<typeof import('../css/process-css-rules')>();
 
   return {
     ...actual,
-    processCss: vi.fn(actual.processCss),
+    processCssRules: vi.fn(actual.processCssRules),
   };
 });
 
@@ -28,7 +28,7 @@ const getHoneyClassName = (element: Element) =>
   Array.from(element.classList).find(className => className.startsWith('hscn-'));
 
 beforeEach(() => {
-  vi.mocked(processCss).mockClear();
+  vi.mocked(processCssRules).mockClear();
 });
 
 describe('[styled]: style mounting', () => {
@@ -48,7 +48,7 @@ describe('[styled]: style mounting', () => {
     const classNames = new Set(getAllByTestId('box').map(getHoneyClassName));
 
     expect(classNames.size).toBe(1);
-    expect(processCss).toHaveBeenCalledTimes(1);
+    expect(processCssRules).toHaveBeenCalledTimes(1);
     expect(getMountedCss()).toContain(`.${[...classNames][0]}`);
     expect(getMountedCss()).toContain('rgb(1, 2, 3)');
   });
@@ -66,7 +66,7 @@ describe('[styled]: style mounting', () => {
       </>,
     );
 
-    expect(processCss).toHaveBeenCalledTimes(3);
+    expect(processCssRules).toHaveBeenCalledTimes(3);
 
     [0, 1, 2].forEach(shade => {
       expect(getMountedCss()).toContain(`rgb(${shade}, 20, 30)`);
@@ -93,7 +93,27 @@ describe('[styled]: style mounting', () => {
 
     customRender(<Box />);
 
-    expect(processCss).toHaveBeenCalledTimes(2);
+    expect(processCssRules).toHaveBeenCalledTimes(2);
     expect(getMountedCss()).toContain('rgb(4, 5, 6)');
+  });
+
+  it('should not process the CSS again when an instance remounts in the same commit', async () => {
+    const Box = styled('div')`
+      color: rgb(7, 8, 9);
+    `;
+
+    const { rerender } = customRender(<Box key="first" />);
+
+    // A new key unmounts the old instance and mounts a new one in one commit
+    rerender(
+      <HoneyStyleProvider theme={themeMock}>
+        <Box key="second" />
+      </HoneyStyleProvider>,
+    );
+
+    await Promise.resolve();
+
+    expect(processCssRules).toHaveBeenCalledTimes(1);
+    expect(getMountedCss()).toContain('rgb(7, 8, 9)');
   });
 });

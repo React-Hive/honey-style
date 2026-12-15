@@ -4,52 +4,71 @@ import type {
   HoneyCssAstStylesheetNode,
 } from '@react-hive/honey-css';
 
+import type { Nullable } from '../../types';
+
+/**
+ * Creates a transformer that replaces every `@<name>` at-rule in the AST with the nodes the
+ * handler returns. The at-rule's body is transformed before the handler sees it.
+ *
+ * Nodes are never mutated, and a subtree without a matching at-rule is returned as it is,
+ * not copied, so a pass over CSS that does not use the at-rule allocates nothing and returns
+ * the same AST.
+ *
+ * @param name - The at-rule name without the `@`, such as `honey-stack`.
+ * @param handler - Returns the replacement nodes; `[]` drops the block.
+ */
 export const createAtRuleTransformer = (
   name: string,
   handler: (node: HoneyCssAstAtRuleNode) => HoneyCssAstNode[],
 ) => {
-  return (ast: HoneyCssAstStylesheetNode): HoneyCssAstStylesheetNode => {
-    const transformNodes = (nodes: HoneyCssAstNode[]): HoneyCssAstNode[] => {
-      const result: HoneyCssAstNode[] = [];
+  const transformNodes = (nodes: HoneyCssAstNode[]): HoneyCssAstNode[] => {
+    // Copied only once a node changes: until then the input array is the result
+    let result: Nullable<HoneyCssAstNode[]> = null;
 
-      for (const node of nodes) {
-        if (node.type === 'atRule' && node.name === name) {
-          const transformedBody = transformNodes(node.body ?? []);
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index];
 
-          const replaced = handler({
+      if (node.type === 'atRule' && node.name === name) {
+        result ??= nodes.slice(0, index);
+
+        result.push(
+          ...handler({
             ...node,
-            body: transformedBody,
-          });
-
-          result.push(...replaced);
-          continue;
-        }
-
-        if (node.type === 'rule') {
-          result.push({
-            ...node,
-            body: transformNodes(node.body),
-          });
-          continue;
-        }
-
-        if (node.type === 'atRule') {
-          result.push({
-            ...node,
-            body: node.body === null ? null : transformNodes(node.body),
-          });
-          continue;
-        }
-
-        result.push(node);
+            body: transformNodes(node.body ?? []),
+          }),
+        );
+        continue;
       }
 
-      return result;
-    };
+      let nextNode = node;
 
-    return {
-      ...ast,
-      body: transformNodes(ast.body),
-    };
+      if (node.type === 'rule') {
+        const body = transformNodes(node.body);
+
+        if (body !== node.body) {
+          nextNode = { ...node, body };
+        }
+      } else if (node.type === 'atRule' && node.body !== null) {
+        const body = transformNodes(node.body);
+
+        if (body !== node.body) {
+          nextNode = { ...node, body };
+        }
+      }
+
+      if (nextNode !== node) {
+        result ??= nodes.slice(0, index);
+      }
+
+      result?.push(nextNode);
+    }
+
+    return result ?? nodes;
+  };
+
+  return (ast: HoneyCssAstStylesheetNode): HoneyCssAstStylesheetNode => {
+    const body = transformNodes(ast.body);
+
+    return body === ast.body ? ast : { ...ast, body };
   };
 };

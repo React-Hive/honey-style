@@ -1,11 +1,16 @@
 import type { HoneyCssAstNode, HoneyCssAstStylesheetNode } from '@react-hive/honey-css';
 import { toKebabCase } from '@react-hive/honey-utils';
 
-import type { HoneyTheme } from '../types';
+import type { HoneyTheme, Nullable } from '../types';
 import { CSS_SPACING_PROPERTIES } from './constants';
 import { resolveSpacingValue } from './utils';
 
-const KEBAB_CASE_SPACING_PROPERTIES = CSS_SPACING_PROPERTIES.map(toKebabCase);
+const KEBAB_CASE_SPACING_PROPERTIES: ReadonlySet<string> = new Set(
+  Array.from(CSS_SPACING_PROPERTIES, property => toKebabCase(property)),
+);
+
+const PARENTHESES_REGEX = /[()]/;
+const WHITESPACE_REGEX = /\s+/;
 
 interface CreateSpacingTransformerOptions {
   theme?: HoneyTheme;
@@ -14,45 +19,69 @@ interface CreateSpacingTransformerOptions {
 export const createSpacingTransformer = ({ theme }: CreateSpacingTransformerOptions) => {
   const spacingFactor = theme?.spacings?.base ?? 0;
 
-  const transformNodes = (nodes: HoneyCssAstNode[]): HoneyCssAstNode[] =>
-    nodes.map(node => {
-      if (node.type === 'rule') {
-        return {
-          ...node,
-          body: transformNodes(node.body),
-        };
+  const transformNode = (node: HoneyCssAstNode): HoneyCssAstNode => {
+    if (node.type === 'rule') {
+      const body = transformNodes(node.body);
+
+      return body === node.body ? node : { ...node, body };
+    }
+
+    if (node.type === 'atRule') {
+      if (node.body === null) {
+        return node;
       }
 
-      if (node.type === 'atRule') {
-        return {
-          ...node,
-          body: node.body === null ? null : transformNodes(node.body),
-        };
+      const body = transformNodes(node.body);
+
+      return body === node.body ? node : { ...node, body };
+    }
+
+    if (node.type === 'declaration') {
+      if (!KEBAB_CASE_SPACING_PROPERTIES.has(node.prop)) {
+        return node;
       }
 
-      if (node.type === 'declaration') {
-        if (!KEBAB_CASE_SPACING_PROPERTIES.includes(node.prop)) {
-          return node;
-        }
-
-        // Skip if contains parentheses (calc, var, etc.)
-        if (/[()]/.test(node.value)) {
-          return node;
-        }
-
-        const parts = node.value.trim().split(/\s+/);
-
-        return {
-          ...node,
-          value: parts.map(part => resolveSpacingValue(part, spacingFactor)).join(' '),
-        };
+      // Skip if contains parentheses (calc, var, etc.)
+      if (PARENTHESES_REGEX.test(node.value)) {
+        return node;
       }
 
-      return node;
-    });
+      const value = node.value
+        .trim()
+        .split(WHITESPACE_REGEX)
+        .map(part => resolveSpacingValue(part, spacingFactor))
+        .join(' ');
 
-  return (ast: HoneyCssAstStylesheetNode): HoneyCssAstStylesheetNode => ({
-    ...ast,
-    body: transformNodes(ast.body),
-  });
+      return value === node.value ? node : { ...node, value };
+    }
+
+    return node;
+  };
+
+  /**
+   * Returns the input array itself when no node in it changes, so the nodes of a rule without
+   * a unitless spacing value are not copied.
+   */
+  const transformNodes = (nodes: HoneyCssAstNode[]): HoneyCssAstNode[] => {
+    let result: Nullable<HoneyCssAstNode[]> = null;
+
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index];
+      const nextNode = transformNode(node);
+
+      if (nextNode !== node) {
+        result ??= nodes.slice(0, index);
+      }
+
+      result?.push(nextNode);
+    }
+
+    return result ?? nodes;
+  };
+
+  return (ast: HoneyCssAstStylesheetNode): HoneyCssAstStylesheetNode => {
+    const body = transformNodes(ast.body);
+
+    return body === ast.body ? ast : { ...ast, body };
+  };
 };

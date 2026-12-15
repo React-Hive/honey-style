@@ -27,7 +27,7 @@ import { isStaticCssInterpolation, markStaticCssResolver } from './static-css';
 export const isCssSpacingProperty = (
   propertyName: keyof CSS.Properties,
 ): propertyName is HoneyCssSpacingProperty =>
-  CSS_SPACING_PROPERTIES.includes(propertyName as never);
+  (CSS_SPACING_PROPERTIES as ReadonlySet<string>).has(propertyName);
 
 /**
  * Checks whether a CSS property is color-related.
@@ -41,7 +41,8 @@ export const isCssSpacingProperty = (
  */
 export const isCssColorProperty = (
   propertyName: keyof CSS.Properties,
-): propertyName is HoneyCssColorProperty => CSS_COLOR_PROPERTIES.includes(propertyName as never);
+): propertyName is HoneyCssColorProperty =>
+  (CSS_COLOR_PROPERTIES as ReadonlySet<string>).has(propertyName);
 
 const resolveCssInterpolation = <Props extends object>(
   value: HoneyStyledInterpolation<Props>,

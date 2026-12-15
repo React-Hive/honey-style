@@ -1,4 +1,4 @@
-import { css } from '../css';
+import { css, isCssColorProperty, isCssSpacingProperty } from '../css';
 import { themeMock } from '../__mocks__';
 import type { HoneyStyledInterpolation } from '../types';
 
@@ -77,5 +77,19 @@ describe('[css]: basic behavior', () => {
         backgroundColor: 'red',
       }),
     ).toBe('width: 100%;\nbackground-color: red;');
+  });
+});
+
+describe('[css]: property helpers', () => {
+  it('should recognize spacing properties', () => {
+    expect(isCssSpacingProperty('paddingTop')).toBe(true);
+    expect(isCssSpacingProperty('gap')).toBe(true);
+    expect(isCssSpacingProperty('color')).toBe(false);
+  });
+
+  it('should recognize color properties', () => {
+    expect(isCssColorProperty('backgroundColor')).toBe(true);
+    expect(isCssColorProperty('fill')).toBe(true);
+    expect(isCssColorProperty('padding')).toBe(false);
   });
 });

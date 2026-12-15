@@ -3,26 +3,26 @@
     "cpu": "Apple M1 Max",
     "cores": 10,
     "totalMemoryGB": 64,
-    "freeMemoryGB": 0.68,
+    "freeMemoryGB": 0.07,
     "platform": "darwin arm64",
-    "node": "v24.13.1"
+    "node": "v24.22.1"
   },
   "benchmarks": {
     "basicBox": {
       "renders": 10000,
-      "totalTimeMs": 6743.13
+      "totalTimeMs": 1353.75
     },
     "extendedBox": {
       "renders": 10000,
-      "totalTimeMs": 6307.02
+      "totalTimeMs": 1395.94
     },
     "dynamicBoxViaProps": {
       "renders": 10000,
-      "totalTimeMs": 1306.63
+      "totalTimeMs": 1266.31
     },
     "boxWithAsProp": {
       "renders": 10000,
-      "totalTimeMs": 5703.19
+      "totalTimeMs": 1351.91
     }
   }
 }

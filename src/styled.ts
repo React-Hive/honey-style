@@ -11,7 +11,8 @@ import type {
   Override,
 } from './types';
 import type { HoneyCssClassName } from './css';
-import { css, processCss } from './css';
+import { css } from './css';
+import { processCssRules } from './css/process-css-rules';
 import { isStaticCssResolver } from './css/static-css';
 import {
   __DEV__,
@@ -184,7 +185,7 @@ export const styled = <
           mountStyle(
             baseClassName,
             () =>
-              processCss(rawCss, {
+              processCssRules(rawCss, {
                 theme,
                 selector: `.${baseClassName}`,
               }),
