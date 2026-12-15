@@ -43,6 +43,21 @@ export const isStyledComponent = (component: any): component is HoneyStyledCompo
   HONEY_STYLED_COMPONENT_ID_PROP in component;
 
 /**
+ * Checks whether a prop can be set on a native element: a standard DOM attribute, one only that
+ * element takes (`loading` on an `img`), or a custom `data-*` / `aria-*` attribute.
+ *
+ * @param name - The prop name.
+ * @param tagName - The element the prop is for.
+ *
+ * @returns Returns true if React should receive the prop for that element.
+ */
+export const isValidHtmlAttr = (name: string, tagName?: string): boolean =>
+  VALID_DOM_ELEMENT_ATTRS.has(name) ||
+  (tagName !== undefined && VALID_ELEMENT_SPECIFIC_ATTRS[tagName]?.has(name) === true) ||
+  name.startsWith('data-') ||
+  name.startsWith('aria-');
+
+/**
  * Filters out non-standard HTML attributes from a props object intended for a native HTML element.
  *
  * Retains only valid DOM attributes, including standard HTML attributes and
@@ -62,19 +77,15 @@ export const isStyledComponent = (component: any): component is HoneyStyledCompo
  * @returns A new object containing only props that are safe and valid for use on native DOM elements.
  */
 export const filterNonHtmlAttrs = <Attrs extends object>(attrs: Attrs, tagName?: string): Attrs => {
-  const elementAttrs = tagName ? VALID_ELEMENT_SPECIFIC_ATTRS[tagName] : undefined;
+  const allowedAttrs = {} as Attrs;
 
-  return Object.entries(attrs).reduce((allowedAttrs, [name, value]) => {
-    if (
-      VALID_DOM_ELEMENT_ATTRS.has(name) ||
-      elementAttrs?.has(name) ||
-      name.startsWith('data-') ||
-      name.startsWith('aria-')
-    ) {
-      allowedAttrs[name as keyof Attrs] = value;
+  for (const name of Object.keys(attrs)) {
+    if (isValidHtmlAttr(name, tagName)) {
+      allowedAttrs[name as keyof Attrs] = attrs[name as keyof Attrs];
     }
-    return allowedAttrs;
-  }, {} as Attrs);
+  }
+
+  return allowedAttrs;
 };
 
 /**

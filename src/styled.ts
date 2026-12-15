@@ -1,6 +1,6 @@
 import type { ComponentProps, ElementType, ReactElement } from 'react';
 import { createElement, useInsertionEffect } from 'react';
-import { definedProps, invokeIfFunction, isString } from '@react-hive/honey-utils';
+import { isString } from '@react-hive/honey-utils';
 
 import type {
   FastOmit,
@@ -22,9 +22,9 @@ import {
 import {
   buildClassName,
   combineClassNames,
-  filterNonHtmlAttrs,
   generateId,
   isStyledComponent,
+  isValidHtmlAttr,
 } from './utils';
 import { mountStyle } from './mount-style';
 import { useHoneyStyle } from './hooks';
@@ -57,6 +57,43 @@ type HoneyStyledComponent<OverrideTarget extends ElementType, Props extends obje
 ) => ReactElement<Props>) & {
   [HONEY_STYLED_COMPONENT_ID_PROP]: string;
   displayName?: string;
+};
+
+type PropsRecord = Record<PropertyKey, unknown>;
+
+/**
+ * Checks whether a prop is one the styled component handles itself: `as` picks the element,
+ * `className` joins the generated class names, and the composition depth goes, less one, only
+ * to a wrapped styled component.
+ */
+const isOwnStyledProp = (key: PropertyKey): boolean =>
+  key === 'as' || key === 'className' || key === HONEY_STYLED_COMPOSITION_DEPTH_PROP;
+
+const { propertyIsEnumerable } = Object.prototype;
+
+/**
+ * Copies the props given to a styled component onto `target`, except its own props and those
+ * that are undefined, so an undefined prop does not override a default one.
+ *
+ * Only enumerable props are read, as a spread would: in development React 19 defines `key` on
+ * the props as a non-enumerable getter that warns when it is read.
+ *
+ * @returns The `target` object.
+ */
+const assignDefinedProps = <Target extends PropsRecord>(target: Target, props: PropsRecord) => {
+  for (const key of Reflect.ownKeys(props)) {
+    if (!propertyIsEnumerable.call(props, key)) {
+      continue;
+    }
+
+    const value = props[key];
+
+    if (value !== undefined && !isOwnStyledProp(key)) {
+      (target as PropsRecord)[key] = value;
+    }
+  }
+
+  return target;
 };
 
 interface StyledOptions {
@@ -147,34 +184,39 @@ export const styled = <
 
     let staticClassName: Nullable<string> = null;
 
-    const StyledComponentImpl = <AsElement extends ElementType = OverrideTarget>({
-      as,
-      className,
-      __compositionDepth = 0,
-      ...props
-    }: HoneyStyledPublicComponentProps<AsElement, FastOmit<Props, 'as'>> &
-      HoneyStyledInternalProps) => {
+    const StyledComponentImpl = <AsElement extends ElementType = OverrideTarget>(
+      componentProps: HoneyStyledPublicComponentProps<AsElement, FastOmit<Props, 'as'>> &
+        HoneyStyledInternalProps,
+    ) => {
+      const { as, className, __compositionDepth = 0 } = componentProps;
+      const props = componentProps as unknown as PropsRecord;
+
       const { theme } = useHoneyStyle();
 
-      const cleanedProps = definedProps(props);
-      const resolvedDefaultProps = {
-        ...(invokeIfFunction(defaultProps, {
-          theme,
-          as,
-          className,
-          ...cleanedProps,
-        } as never) ?? {}),
-        // Allow overriding the default "className" prop
-        ...(className && { className }),
-      };
+      const resolvedDefaultProps =
+        typeof defaultProps === 'function'
+          ? defaultProps(assignDefinedProps({ theme, as, className }, props) as never)
+          : defaultProps;
 
-      const context: HoneyStyledContext<any> = {
-        ...resolvedDefaultProps,
-        ...cleanedProps,
-        theme,
-      };
+      // The styled context: the default props, then the props given, which win unless they
+      // are undefined, then the theme. It is also the base of the element's props below, so
+      // the props are copied twice per render: here and into those
+      const context: PropsRecord = { ...resolvedDefaultProps };
 
-      const rawCss = computeCss(context);
+      // Allow overriding the default "className" prop
+      if (className) {
+        context.className = className;
+      }
+
+      assignDefinedProps(context, props);
+
+      // A `theme` prop still reaches the element; interpolations get the provider's theme
+      const hasThemeProp = Object.hasOwn(context, 'theme');
+      const themeProp = context.theme;
+
+      context.theme = theme;
+
+      const rawCss = computeCss(context as never);
 
       const baseClassName = isStaticCss
         ? (staticClassName ??= buildClassName(rawCss))
@@ -194,48 +236,49 @@ export const styled = <
         [baseClassName],
       );
 
-      const finalClassName = combineClassNames([
-        componentId,
-        baseClassName,
-        resolvedDefaultProps.className,
-      ]);
-
-      const mergedProps = {
-        ...resolvedDefaultProps,
-        ...cleanedProps,
-        className: finalClassName,
-      };
-
-      const finalProps = omitProps
-        ? Object.entries(mergedProps).reduce(
-            (result, [propName, propValue]) =>
-              omitProps(propName)
-                ? result
-                : {
-                    ...result,
-                    [propName]: propValue,
-                  },
-            {},
-          )
-        : mergedProps;
-
       const finalComponent = as || target;
+      const isNativeElement = isString(target) && isString(finalComponent);
 
-      if (isString(target)) {
-        const filteredProps = isString(finalComponent)
-          ? filterNonHtmlAttrs(finalProps, finalComponent)
-          : finalProps;
+      const elementProps: PropsRecord = {};
 
-        return createElement(finalComponent, filteredProps);
+      for (const key of Reflect.ownKeys(context)) {
+        if (key === 'className' || (key === 'theme' && !hasThemeProp)) {
+          continue;
+        }
+
+        if (isString(key)) {
+          if (omitProps?.(key) || (isNativeElement && !isValidHtmlAttr(key, finalComponent))) {
+            continue;
+          }
+        } else if (omitProps || isNativeElement) {
+          // Symbol keys never pass `omitProps` or the attribute filter
+          continue;
+        }
+
+        elementProps[key] = key === 'theme' ? themeProp : context[key];
       }
 
-      return createElement(target, {
-        ...finalProps,
-        ...(as && { as }),
-        ...(isStyledComponent(target) && {
-          [HONEY_STYLED_COMPOSITION_DEPTH_PROP]: __compositionDepth - 1,
-        }),
-      });
+      if (!omitProps?.('className')) {
+        elementProps.className = combineClassNames([
+          componentId,
+          baseClassName,
+          context.className as HoneyCssClassName | undefined,
+        ]);
+      }
+
+      if (isString(target)) {
+        return createElement(finalComponent, elementProps);
+      }
+
+      if (as) {
+        elementProps.as = as;
+      }
+
+      if (isStyledComponent(target)) {
+        elementProps[HONEY_STYLED_COMPOSITION_DEPTH_PROP] = __compositionDepth - 1;
+      }
+
+      return createElement(target, elementProps);
     };
 
     const StyledComponent = StyledComponentImpl as HoneyStyledComponent<OverrideTarget, Props>;

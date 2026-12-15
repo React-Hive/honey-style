@@ -80,7 +80,9 @@ Each styled component gets two class names: a stable per-component `componentId`
 
 ### Prop filtering
 
-When the finally rendered element is a native tag, props are filtered through `filterNonHtmlAttrs` against the `VALID_DOM_ELEMENT_ATTRS` set in `src/constants.ts` (plus any `data-*` / `aria-*`). **A new HTML/SVG/event attribute silently disappears unless it is added to those sets.** The `omitProps` option on `styled()` strips props before this step.
+When the finally rendered element is a native tag, each prop is checked with `isValidHtmlAttr` (`src/utils.ts`) against the `VALID_DOM_ELEMENT_ATTRS` set in `src/constants.ts`, the per-tag `VALID_ELEMENT_SPECIFIC_ATTRS`, and any `data-*` / `aria-*`. **A new HTML/SVG/event attribute silently disappears unless it is added to those sets.** The `omitProps` option on `styled()` strips props in the same pass. The public `filterNonHtmlAttrs` applies the same check to a whole object.
+
+The render builds the props twice, on purpose, since it runs for every instance on every render: once into the styled context (default props, then the defined props given, then the provider `theme`), and once from that context into the element's props, filtering as it goes. Keep it to those two copies: no spreading per step, no per-prop spread in a reduce. An undefined prop never overrides a default; a `theme` prop still reaches the element while interpolations get the provider theme.
 
 ### Theme
 
