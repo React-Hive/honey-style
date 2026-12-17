@@ -14,6 +14,16 @@ describe('[createSpacingTransformer]: transform', () => {
     expect(stringifyCss(transformSpacing(ast))).toBe('.a{padding:16px;margin:8px 0px;color:red;}');
   });
 
+  it('should resolve the logical sides and the scroll margins and paddings', () => {
+    const ast = parseCss(
+      '.a{margin-inline:-2;padding-inline:2 3;inset-block-start:1;scroll-padding-inline:3;scroll-margin-top:1;}',
+    );
+
+    expect(stringifyCss(transformSpacing(ast))).toBe(
+      '.a{margin-inline:-16px;padding-inline:16px 24px;inset-block-start:8px;scroll-padding-inline:24px;scroll-margin-top:8px;}',
+    );
+  });
+
   it('should keep values that carry a unit or a function', () => {
     const ast = parseCss('.a{padding:2px;margin:calc(1px + 2px);}');
 
