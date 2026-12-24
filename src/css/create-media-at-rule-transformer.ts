@@ -37,10 +37,14 @@ type MediaFeatures = Pick<
  * report `(hover: hover)` too, and hover styles there stick after the tap. `touch` is its
  * counterpart, `(pointer: coarse)`: a finger as the primary pointer, which wants larger hit
  * areas.
+ *
+ * `motion` is the opposite of `reduced-motion`: a transition or animation declared inside it
+ * exists only when the user has not asked for less motion, so there is nothing to reset.
  */
 const MEDIA_FEATURE_TOKENS: Record<string, MediaFeatures> = {
   dark: { prefersColorScheme: 'dark' },
   light: { prefersColorScheme: 'light' },
+  motion: { prefersReducedMotion: 'no-preference' },
   'reduced-motion': { prefersReducedMotion: 'reduce' },
   hover: { hover: 'hover', pointer: 'fine' },
   touch: { pointer: 'coarse' },

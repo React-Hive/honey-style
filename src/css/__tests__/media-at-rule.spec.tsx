@@ -335,6 +335,57 @@ describe('@honey-media CSS at-rule', () => {
     expect(cssText).toContain('transition:none');
   });
 
+  it('should apply styles only without a reduced motion request for the motion keyword', () => {
+    const Box = styled('div')`
+      @honey-media (motion) {
+        transition: width 250ms ease;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toMatch(
+      /^@media screen and \(prefers-reduced-motion: no-preference\)\{\.hscn-[a-z0-9]+\{transition:width 250ms ease;\}\}$/,
+    );
+  });
+
+  it('should combine the motion keyword with a breakpoint into one query', () => {
+    const Box = styled('div')`
+      @honey-media (sm:up motion) {
+        transition: width 250ms ease;
+      }
+    `;
+
+    customRender(<Box data-testid="media" />);
+
+    expect(getRenderedCssText()).toContain(
+      '@media screen and (min-width: 768px) and (prefers-reduced-motion: no-preference)',
+    );
+  });
+
+  it('should support the motion keyword inside @honey-if', () => {
+    const Box = styled('div')<{ $animated: boolean }>`
+      width: 100px;
+
+      @honey-if (${({ $animated }) => $animated}) {
+        @honey-media (motion) {
+          transition: width 250ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
+      }
+    `;
+
+    customRender(<Box $animated={false} />);
+
+    expect(getRenderedCssText()).toContain('width:100px');
+    expect(getRenderedCssText()).not.toContain('prefers-reduced-motion');
+
+    customRender(<Box $animated={true} />);
+
+    expect(getRenderedCssText()).toMatch(
+      /@media screen and \(prefers-reduced-motion: no-preference\)\{\.hscn-[a-z0-9]+\{transition:width 250ms cubic-bezier\(0\.4, 0, 0\.2, 1\);\}\}/,
+    );
+  });
+
   it('should require a fine pointer for the hover keyword', () => {
     const Box = styled('div')`
       @honey-media (hover) {
