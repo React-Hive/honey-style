@@ -94,7 +94,7 @@ describe('@honey-grid CSS at-rule', () => {
     const { getByTestId } = customRender(<Grid data-testid="grid" />);
 
     expect(getByTestId('grid')).toHaveStyle({
-      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 12rem), 1fr))',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 192px), 1fr))',
       gap: '16px',
     });
   });

@@ -36,8 +36,9 @@ describe('@honey-media CSS at-rule', () => {
 
     const { getByTestId } = customRender(<Box data-testid="media" />);
 
+    // The jsdom window is 1024px wide, so the `sm` breakpoint applies
     expect(getByTestId('media')).toHaveStyle({
-      color: 'rgb(0, 0, 0)',
+      color: 'rgb(255, 0, 0)',
     });
 
     const cssText = getRenderedCssText();

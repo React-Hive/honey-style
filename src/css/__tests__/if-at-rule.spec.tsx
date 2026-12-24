@@ -180,7 +180,7 @@ describe('@honey-if CSS at-rule', () => {
 
     expect(getByTestId('child')).toHaveStyle({
       color: 'rgb(255, 0, 0)',
-      fontWeight: 'bold',
+      fontWeight: '700',
     });
   });
 
@@ -208,7 +208,7 @@ describe('@honey-if CSS at-rule', () => {
 
     expect(getByTestId('child')).toHaveStyle({
       color: 'rgb(255, 0, 0)',
-      fontWeight: 'bold',
+      fontWeight: '700',
     });
   });
 
@@ -230,7 +230,7 @@ describe('@honey-if CSS at-rule', () => {
 
     expect(getByTestId('child')).not.toHaveStyle({
       color: 'rgb(255, 0, 0)',
-      fontWeight: 'bold',
+      fontWeight: '700',
     });
   });
 });

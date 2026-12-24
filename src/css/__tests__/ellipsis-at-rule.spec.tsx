@@ -127,7 +127,7 @@ describe('@honey-ellipsis CSS at-rule', () => {
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
-      fontWeight: 'bold',
+      fontWeight: '700',
     });
   });
 
@@ -143,7 +143,7 @@ describe('@honey-ellipsis CSS at-rule', () => {
     const { getByTestId } = customRender(<Box data-testid="ellipsis" />);
 
     expect(getByTestId('ellipsis')).toHaveStyle({
-      background: 'blue',
+      backgroundColor: 'rgb(0, 0, 255)',
       whiteSpace: 'nowrap',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
