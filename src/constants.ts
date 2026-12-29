@@ -4,8 +4,15 @@ import type { HoneyBreakpointName } from './types';
 
 const ENV = process.env.NODE_ENV || 'development';
 
+/**
+ * The build replaces `process.env.NODE_ENV` alone, so the development bundle reads any other variable in
+ * the page, where there may be no `process`, or one without `env`. Read in the condition itself, it is
+ * left out of the production bundles.
+ */
 export const __DEV__ =
-  ENV !== 'production' && typeof window !== 'undefined' && !process.env.VITEST_WORKER_ID;
+  ENV !== 'production' &&
+  typeof window !== 'undefined' &&
+  !globalThis.process?.env?.VITEST_WORKER_ID;
 
 if (__DEV__) {
   console.info(
