@@ -39,6 +39,7 @@ export const combineClassNames = (classNames: HoneyCssClassName[]) =>
 
 export const buildClassName = (css: string) => `hscn-${hashString(css)}`;
 
+// oxlint-disable-next-line typescript/no-explicit-any -- public, and a narrower type would refuse what apps pass
 export const isStyledComponent = (component: any): component is HoneyStyledComponent =>
   HONEY_STYLED_COMPONENT_ID_PROP in component;
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "arrowParens": "avoid",
+  "printWidth": 100,
+  "semi": true,
+  "singleQuote": true,
+  "sortPackageJson": false,
+  // The CSS in a spec's template is the input under test: `@honey-if()` is not `@honey-if ()`
+  "embeddedLanguageFormatting": "off",
+  // Laid out by hand, or written by a script
+  "ignorePatterns": ["**/*.md", "benchmarks/**", "diagnostics/**"]
+}

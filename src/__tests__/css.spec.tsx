@@ -2,14 +2,10 @@ import { css, isCssColorProperty, isCssSpacingProperty } from '../css';
 import { themeMock } from '../__mocks__';
 import type { HoneyStyledInterpolation } from '../types';
 
-const createFakeTemplate = (strings: string[]): TemplateStringsArray => {
-  const r = strings as unknown as TemplateStringsArray;
-  (r as any).raw = [...strings];
+const createFakeTemplate = (strings: string[]): TemplateStringsArray =>
+  Object.assign([...strings], { raw: [...strings] });
 
-  return r;
-};
-
-const evaluateCss = (strings: string[], ...interpolations: HoneyStyledInterpolation<any>[]) =>
+const evaluateCss = (strings: string[], ...interpolations: HoneyStyledInterpolation<object>[]) =>
   css(createFakeTemplate(strings), ...interpolations)({ theme: themeMock });
 
 describe('[css]: basic behavior', () => {
@@ -64,8 +60,7 @@ describe('[css]: basic behavior', () => {
   });
 
   it('should resolve component with $$ComponentId', () => {
-    const component = () => null;
-    (component as any).$$ComponentId = 'hsc-123';
+    const component = Object.assign(() => null, { $$ComponentId: 'hsc-123' });
 
     expect(evaluateCss([''], component)).toBe('.hsc-123');
   });

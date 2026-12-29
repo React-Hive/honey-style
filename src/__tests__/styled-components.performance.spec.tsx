@@ -12,8 +12,8 @@ afterEach(cleanup);
 const withProvider = (element: ReactElement) => <ThemeProvider theme={{}}>{element}</ThemeProvider>;
 
 const benchmarkRender = (
-  Component: React.ComponentType<any>,
-  props: Record<string, any> = {},
+  Component: React.ElementType,
+  props: Record<string, unknown> = {},
   runs: number,
 ): number => {
   const start = performance.now();

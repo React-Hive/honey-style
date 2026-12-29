@@ -15,13 +15,16 @@ pnpm test                                  # run the full suite once (vitest has
 pnpm test src/css/__tests__/if-at-rule.spec.tsx   # single file
 pnpm vitest -t 'should resolve "&" inside'        # single test by name
 pnpm typecheck                             # tsc --noEmit over src, __tests__ included
-pnpm build                                 # webpack → dist (ESM + CJS + dev CJS)
+pnpm build                                 # vite + tsc → dist (ESM + CJS + dev CJS, declarations)
 pnpm performanceTest                       # benchmarks, writes benchmarks/*.json
 pnpm diagnostics                           # tsc --extendedDiagnostics → diagnostics/latest.json
-pnpm eslint .                              # no npm script; eslint.config.mjs is configured
+pnpm lint                                  # oxlint; `pnpm lint --fix` applies what it can
+pnpm format                                # oxfmt, writes; `pnpm format:check` only reports
 ```
 
 `pnpm test` excludes `**/*.performance.spec.tsx`; only `pnpm performanceTest` runs those.
+
+`.oxlintrc.json` names every rule and turns the categories off, so an upgrade of Oxlint brings none of its own. Oxfmt leaves Markdown and the CSS in template literals alone (`embeddedLanguageFormatting: off`): in a spec that CSS is the input under test. Neither runs in the pre-commit hook or on release.
 
 The husky `pre-commit` hook runs `pnpm diagnostics` and `git add diagnostics`, so `diagnostics/latest.json` is committed on every commit — expect it in diffs.
 
@@ -61,7 +64,7 @@ The order in `createCssTransformers` in `process-css-rules.ts` is significant: t
 
 - The class name is a **hash of the raw CSS** (`hscn-<hash>`), so identical CSS from different components collapses to one registry entry, refcounted via `usages`.
 - The registry lives on `window[Symbol.for('honey-style-registry')]` so duplicate module instances share it.
-- Injection is incremental: mounting or removing a class touches only that class's CSS, never the CSS of other classes, so the browser never re-parses CSS it already has. How depends on `process.env.NODE_ENV`, read once at module load. Webpack inlines it, so in the published package the mode follows the bundle the export conditions pick: `index.dev.cjs` (`development` condition) injects text, `index.mjs` / `index.cjs` use `insertRule` - including in a consumer's Jest run, which does not set the `development` condition:
+- Injection is incremental: mounting or removing a class touches only that class's CSS, never the CSS of other classes, so the browser never re-parses CSS it already has. How depends on `process.env.NODE_ENV`, read once at module load. `vite.config.ts` inlines it, so in the published package the mode follows the bundle the export conditions pick: `index.dev.cjs` (`development` condition) injects text, `index.mjs` / `index.cjs` use `insertRule` - including in a consumer's Jest run, which does not set the `development` condition:
   - `production`: one `<style data-honey-style>` tag per priority, and each rule goes in through `sheet.insertRule` (the tag's `textContent` stays empty). The entry keeps the inserted `CSSRule` objects and deletes exactly those.
   - anything else (development, Vitest, consumers' tests): one `<style>` tag **per class**, its CSS as text, so `textContent`, DevTools and the at-rule specs can read it. Specs therefore run this mode; `mount-style-cssom.spec.ts` covers the production one by stubbing `NODE_ENV` and re-importing the module.
 - Tags are kept in `<head>` in ascending priority order, then mount order within a priority.
@@ -104,4 +107,6 @@ Spacing tokens: unitless numbers in spacing properties are multiplied by `theme.
 
 ## Build output
 
-`webpack.config.mjs` emits three bundles from `src/index.ts`: `index.mjs` (ESM), `index.cjs` (CJS), and `index.dev.cjs` (development mode, wired to the `development` export condition in `package.json`). `react` is external. `tsconfig.build.json` emits declarations and excludes mocks and tests.
+`vite.config.ts` emits three bundles from `src/index.ts` in two runs, which `pnpm build` does in this order: `vite build` empties `dist` and writes `index.mjs` (ESM) and `index.cjs` (CJS), then `vite build --mode development` adds `index.dev.cjs` (wired to the `development` export condition in `package.json`). `react` and `react/jsx-runtime` are external; the `@react-hive` packages are bundled. `index.mjs` keeps its whitespace, as Vite does for an ESM library so that its `/* @__PURE__ */` marks survive.
+
+Vite checks no types: `tsc --project tsconfig.build.json`, the build's next step, does, and it writes the declarations alone, without mocks and tests. TypeScript is 7, the native compiler.

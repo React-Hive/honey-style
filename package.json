@@ -20,9 +20,12 @@
   "scripts": {
     "prepare": "husky",
     "clean": "rm -rf dist coverage",
-    "build": "webpack --config webpack.config.mjs",
+    "build": "vite build && vite build --mode development && tsc --project tsconfig.build.json && cp README.md LICENSE dist",
     "test": "vitest",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "prepublishOnly": "CI=1 pnpm clean && pnpm typecheck && pnpm test && pnpm build",
     "performanceTest": "vitest run --config vitest.performance.config.ts",
     "diagnostics": "tsx scripts/collect-diagnostics.ts"
@@ -53,26 +56,20 @@
     "csstype": "3.2.4"
   },
   "devDependencies": {
-    "@eslint/js": "10.0.1",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "copy-webpack-plugin": "14.0.0",
-    "eslint": "10.17.0",
-    "eslint-plugin-react": "7.37.5",
     "husky": "9.1.7",
     "jsdom": "31.3.0",
-    "prettier": "3.10.3",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "styled-components": "6.7.0",
-    "ts-loader": "9.6.2",
     "tsx": "4.23.16",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.77.0",
-    "vitest": "5.1.2",
-    "webpack": "5.114.2",
-    "webpack-cli": "7.3.3"
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   },
   "browserslist": [
     "defaults",

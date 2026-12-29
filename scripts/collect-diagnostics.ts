@@ -8,7 +8,7 @@ const __dirname = dirname(__filename);
 
 const toCamelCase = (str: string): string =>
   str
-    .replace(/[\/]/g, '') // remove slashes
+    .replace(/\//g, '') // remove slashes
     .split(/[\s_]+/)
     .map((word, index) =>
       index === 0
@@ -20,10 +20,10 @@ const toCamelCase = (str: string): string =>
 const diagnosticsDir = path.join(__dirname, '..', 'diagnostics');
 fs.mkdirSync(diagnosticsDir, { recursive: true });
 
-const raw = execSync(
-  'node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc --project ./tsconfig.build.json --extendedDiagnostics',
-  { encoding: 'utf8' },
-);
+// `pnpm diagnostics` puts `node_modules/.bin` in the path
+const raw = execSync('tsc --project ./tsconfig.build.json --extendedDiagnostics', {
+  encoding: 'utf8',
+});
 
 const metrics: Record<string, number | string> = {};
 
@@ -33,9 +33,8 @@ for (const line of raw.split('\n')) {
     continue;
   }
 
-  let [, key, value, unit] = match;
-
-  key = toCamelCase(key.trim());
+  const [, name, value, unit] = match;
+  const key = toCamelCase(name.trim());
 
   let num = parseFloat(value);
   if (unit === 'K') {

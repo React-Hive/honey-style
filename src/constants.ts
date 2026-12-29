@@ -135,7 +135,7 @@ const VALID_HTML_ATTRS = new Set([
   'writingsuggestions',
 ]);
 
-const VALID_TABLE_ATTRS = new Set<keyof TdHTMLAttributes<any>>([
+const VALID_TABLE_ATTRS = new Set<keyof TdHTMLAttributes<unknown>>([
   'colSpan',
   'rowSpan',
   'headers',
@@ -151,7 +151,7 @@ const VALID_TABLE_ATTRS = new Set<keyof TdHTMLAttributes<any>>([
   'valign',
 ]);
 
-const VALID_SVG_ATTRS = new Set<keyof SVGAttributes<any>>([
+const VALID_SVG_ATTRS = new Set<keyof SVGAttributes<unknown>>([
   'viewBox',
   'fill',
   'stroke',
